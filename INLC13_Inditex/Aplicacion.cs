@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -26,7 +27,7 @@ namespace INLC13_Inditex
                     {
                         System.Windows.Automation.AutomationElement? element = sender as AutomationElement;
 
-                        if (element is not null) return;
+                        if (element is null) return;
 
                         if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(element!.Current.ProcessId, out var app))
                         {
@@ -35,8 +36,10 @@ namespace INLC13_Inditex
                         else
                         {
                             app = APLICACIONES_SUBSCRITAS_SIN_PROCESO.Find(
-                                app => app.VentanaPrincipal_patron.IsMatch(
-                                    (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)));
+                                    app => app.VentanaPrincipal_patron.IsMatch(
+                                        (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)
+                                    )
+                                );
                         }
 
                         Console.WriteLine((string)element.GetCurrentPropertyValue(AutomationElement.NameProperty) + "  " + element.Current.ProcessId);
@@ -60,23 +63,33 @@ namespace INLC13_Inditex
         {
             if (!APLICACIONES_SUBSCRITAS_POR_PROCESO.ContainsValue(this) && !APLICACIONES_SUBSCRITAS_SIN_PROCESO.Contains(this))
             {
-                AndCondition? condition = null;
 
-                if (this.NombreProceso is not null)
+                // Disponer del proceso al que pertenece la ventana principal de la aplicacion
+                if (AppProcess is null)
                 {
-                    AppProcess = System.Diagnostics.Process.GetProcessesByName(this.NombreProceso).First(proc => this.VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle));
+                    System.Diagnostics.Process[] procs = [];
 
-                    if (AppProcess is not null)
-                    {
-                        APLICACIONES_SUBSCRITAS_POR_PROCESO.Add(AppProcess.Id, this);
+                    if (this.NombreProceso is not null) procs = System.Diagnostics.Process.GetProcessesByName(this.NombreProceso);
 
-                        condition = new([
-                            new PropertyCondition(AutomationElement.ProcessIdProperty, this.AppProcess.Id),
-                            new PropertyCondition(AutomationElement.ProcessIdProperty, this.AppProcess.MainWindowHandle),
-                        ]);
-                    }
+                    if (procs.Length == 0) procs = System.Diagnostics.Process.GetProcesses();
+
+                    this.AppProcess = procs.First(proc => this.VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle));
                 }
+                else APLICACIONES_SUBSCRITAS_POR_PROCESO.Add(AppProcess.Id, this);
 
+                if (this.AppProcess is null)
+                {
+                    APLICACIONES_SUBSCRITAS_SIN_PROCESO.Add(this);
+                    return;
+                };
+
+
+                // Encontrar en AutomationElement correspondiente a la ventana principal (MainWindow)
+
+                Condition condition = new AndCondition([
+                            new PropertyCondition(AutomationElement.ProcessIdProperty, this.AppProcess.Id),
+                            new PropertyCondition(AutomationElement.NativeWindowHandleProperty, this.AppProcess.MainWindowHandle),
+                        ]);
                 var elements = AutomationElement.RootElement.FindAll(TreeScope.Children, condition).Cast<AutomationElement>();
 
                 if (elements.Count() > 1)
@@ -99,7 +112,10 @@ namespace INLC13_Inditex
             }
         }
 
-        protected void unsubscribe() { }
+        protected void unsubscribe() {
+            APLICACIONES_SUBSCRITAS_POR_PROCESO.Remove(this.AppProcess.Id);
+            APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(this);
+        }
 
         protected void ManageElement(System.Windows.Automation.AutomationElement elment)
         {
