@@ -73,7 +73,7 @@ namespace INLC13_Inditex
 
                     if (procs.Length == 0) procs = System.Diagnostics.Process.GetProcesses();
 
-                    this.AppProcess = procs.First(proc => this.VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle));
+                    this.AppProcess = procs.FirstOrDefault(proc => this.VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle),null);
                 }
                 else APLICACIONES_SUBSCRITAS_POR_PROCESO.Add(AppProcess.Id, this);
 
