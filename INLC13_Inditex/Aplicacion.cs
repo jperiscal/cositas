@@ -29,23 +29,47 @@ namespace INLC13_Inditex
 
                         if (element is null) return;
 
-                        if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(element!.Current.ProcessId, out var app))
+                        try
                         {
-                            app.ManageElement(element);
+                            int id_proceso = element!.Current.ProcessId;
+                            if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(id_proceso, out var app))
+                            {
+                                app.ManageElement(element);
+                            }
+                            else
+                            {
+                                //Se asociada la aplicacion subscrita a su correspondiente proceso
+                                app = APLICACIONES_SUBSCRITAS_SIN_PROCESO.Find(
+                                        ap => ap.VentanaPrincipal_patron.IsMatch(
+                                            (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)
+                                        )
+                                    );
+
+                                if (app != null && APLICACIONES_SUBSCRITAS_POR_PROCESO.TryAdd(id_proceso, app))
+                                {
+                                    APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(app);
+                                    Automation.AddAutomationEventHandler(
+                                        AutomationElement.AutomationPropertyChangedEvent,
+                                        element, TreeScope.Descendants,
+                                        new AutomationEventHandler((object sender, System.Windows.Automation.AutomationEventArgs e) =>
+                                        {
+                                            Console.WriteLine("Propiedad cambiada: " + e.ToString());
+                                        }
+                                        )
+                                    );
+                                }
+                            }
                         }
-                        else
+                        catch (Exception ex)
                         {
-                            app = APLICACIONES_SUBSCRITAS_SIN_PROCESO.Find(
-                                    app => app.VentanaPrincipal_patron.IsMatch(
-                                        (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)
-                                    )
-                                );
+                            Console.WriteLine(ex.Message);
                         }
 
-                        Console.WriteLine((string)element.GetCurrentPropertyValue(AutomationElement.NameProperty) + "  " + element.Current.ProcessId);
+                        Console.WriteLine("ProcessId: " + (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty) + "  " + element.Current.ProcessId);
                     }
                 )
             );
+
         }
         protected System.Text.RegularExpressions.Regex VentanaPrincipal_patron;
         protected string NombreProceso;
@@ -73,7 +97,7 @@ namespace INLC13_Inditex
 
                     if (procs.Length == 0) procs = System.Diagnostics.Process.GetProcesses();
 
-                    this.AppProcess = procs.FirstOrDefault(proc => this.VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle),null);
+                    this.AppProcess = procs.FirstOrDefault(proc => this.VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle), null);
                 }
                 else APLICACIONES_SUBSCRITAS_POR_PROCESO.Add(AppProcess.Id, this);
 
@@ -88,7 +112,7 @@ namespace INLC13_Inditex
 
                 Condition condition = new AndCondition([
                             new PropertyCondition(AutomationElement.ProcessIdProperty, this.AppProcess.Id),
-                            new PropertyCondition(AutomationElement.NativeWindowHandleProperty, this.AppProcess.MainWindowHandle),
+                            new PropertyCondition(AutomationElement.NativeWindowHandleProperty, (int)this.AppProcess.MainWindowHandle),
                         ]);
                 var elements = AutomationElement.RootElement.FindAll(TreeScope.Children, condition).Cast<AutomationElement>();
 
@@ -112,7 +136,8 @@ namespace INLC13_Inditex
             }
         }
 
-        protected void unsubscribe() {
+        protected void unsubscribe()
+        {
             APLICACIONES_SUBSCRITAS_POR_PROCESO.Remove(this.AppProcess.Id);
             APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(this);
         }
