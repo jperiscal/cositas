@@ -9,17 +9,17 @@ namespace INLC13_Inditex
     internal class HCConsultasUno : Aplicacion
     {
         protected string usuario;
-        protected string domain;
+        protected string dominio;
         protected string password;
         protected string ijpl;
         protected string fileName;
-        public HCConsultasUno(string expresionRegular, string nombreProceso) : base(expresionRegular, nombreProceso)
+        public HCConsultasUno(string usuario, string dominio, string pwd, string ijlp, string launcher, string expresionRegular, string nombreProceso) : base(expresionRegular, nombreProceso)
         {
-            this.usuario = "juanpp";
-            this.domain = "central";
-            this.password = "a$g8niOf$af8hof";
-            this.ijpl = "https://axinweb.central.inditex.grp/aplicaciones/logisticacomercial/LOCMAPPCLI-HCConsulta1/run_pro.ijlp";
-            this.fileName =@"C:\Program Files\AmigaLauncher\amglauncher.exe";
+            this.usuario = usuario;
+            this.dominio = dominio;
+            this.password = pwd;
+            this.ijpl = ijlp;
+            this.fileName = launcher;
         }
 
         public override void Start()
@@ -28,7 +28,7 @@ namespace INLC13_Inditex
             proc.StartInfo.FileName = this.fileName;
             proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.name={this.usuario}");
             proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.password={this.password}");
-            proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessDomain={this.domain}");
+            proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessDomain={this.dominio}");
             proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessUser={this.usuario}");
             proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessPassword={this.password}");
             proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.user={this.usuario}");
