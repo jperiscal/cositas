@@ -47,5 +47,45 @@ namespace INLC13_Inditex
         {
             throw new NotImplementedException();
         }
+
+        public enum App
+        {
+            RK,EV,MT,AH
+        }
+
+        public void abreApp(App app)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void setFecha()
+        {
+            throw new NotImplementedException();
+        }
+
+        public void setSeccion(string seccion)
+        {
+            throw new NotImplementedException();
+        }
+        public void setCampaña(int temporada, int anno)
+        {
+            throw new NotImplementedException();
+        }
+        public void setCriterioVenta(string criterio)
+        {
+            throw new NotImplementedException();
+        }
+        public void setConfiguracion(string configuracion)
+        {
+            throw new NotImplementedException();
+        }
+        public void setDoblesReferencias(bool check)
+        {
+            throw new NotImplementedException();
+        }
+        public void setNivelPresentacion(string[] niveles)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
