@@ -29,5 +29,7 @@ Console.WriteLine("Inicio Programa!");
 
 consultasApp.Start();
 
+consultasApp.abreApp(HCConsultasUno.App.MT);
+
 Console.ReadKey();
 Automation.RemoveAllEventHandlers();

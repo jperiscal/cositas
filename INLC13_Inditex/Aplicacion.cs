@@ -29,6 +29,8 @@ namespace INLC13_Inditex
 
                         if (element is null) return;
 
+                        Console.WriteLine("Estructura cambiada:" + element.Current.ProcessId);
+
                         try
                         {
                             int id_proceso = element!.Current.ProcessId;
@@ -48,6 +50,7 @@ namespace INLC13_Inditex
                                 if (app != null && APLICACIONES_SUBSCRITAS_POR_PROCESO.TryAdd(id_proceso, app))
                                 {
                                     APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(app);
+
                                     Automation.AddAutomationEventHandler(
                                         AutomationElement.AutomationPropertyChangedEvent,
                                         element, TreeScope.Descendants,

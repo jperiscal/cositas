@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
 
 namespace INLC13_Inditex
 {
@@ -41,6 +43,8 @@ namespace INLC13_Inditex
             proc.Start();
 
             this.subscribe();
+
+            Task.Delay(30000).GetAwaiter().GetResult();
         }
 
         public override void Stop()
@@ -55,6 +59,12 @@ namespace INLC13_Inditex
 
         public void abreApp(App app)
         {
+
+            System.Windows.Automation.Condition condition = new AndCondition([
+                         new PropertyCondition(AutomationElement.BoundingRectangleProperty, new Rect(new Point(1156,195),new Point(1345,329))),
+                            new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Pane),
+                        ]);
+            var elements = AutomationElement.RootElement.FindFirst(TreeScope.Children, condition)/*.Cast<AutomationElement>()*/;
             throw new NotImplementedException();
         }
 
