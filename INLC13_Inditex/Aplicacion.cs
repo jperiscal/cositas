@@ -134,7 +134,7 @@ namespace INLC13_Inditex
 
                     if (AppProcess is null) this.AppProcess = System.Diagnostics.Process.GetProcessById((int)element.GetCurrentPropertyValue(AutomationElement.ProcessIdProperty));
 
-                    AplicationAutomationElements.Add("" /** TODO **/, element);
+                    AplicationAutomationElements.Add("principal" /** TODO **/, element);
                 }
             }
         }

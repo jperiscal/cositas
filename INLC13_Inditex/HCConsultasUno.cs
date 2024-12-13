@@ -1,4 +1,5 @@
-﻿using System;
+﻿using INLC13_Inditex.utils;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -26,25 +27,28 @@ namespace INLC13_Inditex
 
         public override void Start()
         {
-            System.Diagnostics.Process proc = new();
-            proc.StartInfo.FileName = this.fileName;
-            proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.name={this.usuario}");
-            proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.password={this.password}");
-            proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessDomain={this.dominio}");
-            proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessUser={this.usuario}");
-            proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessPassword={this.password}");
-            proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.user={this.usuario}");
-            proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.pass={this.password}");
-            proc.StartInfo.ArgumentList.Add($"-J-Dservice.user={this.usuario}");
-            proc.StartInfo.ArgumentList.Add($"-J-Dservice.password={this.password}");
-            proc.StartInfo.ArgumentList.Add("-J-Djnlp.url.authentication.mode=BASIC");
-            proc.StartInfo.ArgumentList.Add(this.ijpl);
+            if (!this.AplicationAutomationElements.ContainsKey("principal"))
+            {
+                System.Diagnostics.Process proc = new();
+                proc.StartInfo.FileName = this.fileName;
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.name={this.usuario}");
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.password={this.password}");
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessDomain={this.dominio}");
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessUser={this.usuario}");
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessPassword={this.password}");
+                proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.user={this.usuario}");
+                proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.pass={this.password}");
+                proc.StartInfo.ArgumentList.Add($"-J-Dservice.user={this.usuario}");
+                proc.StartInfo.ArgumentList.Add($"-J-Dservice.password={this.password}");
+                proc.StartInfo.ArgumentList.Add("-J-Djnlp.url.authentication.mode=BASIC");
+                proc.StartInfo.ArgumentList.Add(this.ijpl);
 
-            proc.Start();
+                proc.Start();
 
-            this.subscribe();
+                this.subscribe();
 
-            Task.Delay(30000).GetAwaiter().GetResult();
+                Task.Delay(30000).GetAwaiter().GetResult();
+            }
         }
 
         public override void Stop()
@@ -54,17 +58,17 @@ namespace INLC13_Inditex
 
         public enum App
         {
-            RK,EV,MT,AH
+            RK, EV, MT, AH
         }
 
         public void abreApp(App app)
         {
-
+            ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\data\MT.jpg");
             System.Windows.Automation.Condition condition = new AndCondition([
-                         new PropertyCondition(AutomationElement.BoundingRectangleProperty, new Rect(new Point(1156,195),new Point(1345,329))),
+                         /*new PropertyCondition(AutomationElement.BoundingRectangleProperty, new Rect(new Point(1156,195),new Point(1345,329))),*/
                             new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Pane),
                         ]);
-            var elements = AutomationElement.RootElement.FindFirst(TreeScope.Children, condition)/*.Cast<AutomationElement>()*/;
+            var elements =/* AutomationElement.RootElement*/this.AplicationAutomationElements["principal"].FindFirst(TreeScope.Descendants, condition)/*.Cast<AutomationElement>()*/;
             throw new NotImplementedException();
         }
 
