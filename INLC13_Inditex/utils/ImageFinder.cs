@@ -8,7 +8,6 @@ using OpenCvSharp;
 using Microsoft.Maui.Media;
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.Windows.Forms;
 using Microsoft.Maui.ApplicationModel;
 
 namespace INLC13_Inditex.utils;
@@ -16,22 +15,20 @@ public class ImageFinder
 {
     public static void FindImageOnScreen(string imagePath)
     {
-        // Capturar la pantalla
-        //System.Windows.SystemParameters.FullPrimaryScreenHeight;
-        //Bitmap screenCapture = new Bitmap(Screen.PrimaryScreen.Bounds.Width, Screen.PrimaryScreen.Bounds.Height);
-        //using (Graphics g = Graphics.FromImage(screenCapture))
-        //{
-        //    g.CopyFromScreen(0, 0, 0, 0, screenCapture.Size, CopyPixelOperation.SourceCopy);
-        //}
-
         // Convertir la captura de pantalla y la imagen de búsqueda a Mat
-        Mat templateMat = Cv2.ImRead(imagePath, ImreadModes.Color);
-        byte[] desktopImage = INLC13_Inditex.utils.ImageFinder.TakeScreenshotAsync().GetAwaiter().GetResult();
-        Mat screenMat = Cv2.ImDecode(desktopImage, ImreadModes.Unchanged);//OpenCvSharp.Extensions.BitmapConverter.ToMat(screenCapture);
+        Mat templateMat = Cv2.ImRead(imagePath, ImreadModes.AnyDepth);
+
+        //byte[] desktopImage = Capture();// INLC13_Inditex.utils.ImageFinder.TakeScreenshotAsync().GetAwaiter().GetResult();
+        var screenshot = new Mat();
+
+        var screenMat = OpenCvSharp.Extensions.BitmapConverter.ToMat(Capture());
+        screenMat.ConvertTo(screenshot, templateMat.Type());
+
+        //Mat screenMat = Cv2.ImDecode(desktopImage, ImreadModes.Unchanged);//OpenCvSharp.Extensions.BitmapConverter.ToMat(screenCapture);
 
         // Realizar la comparación de plantillas
         Mat result = new Mat();
-        Cv2.MatchTemplate(screenMat, templateMat, result, TemplateMatchModes.CCoeffNormed);
+        result = screenshot.MatchTemplate(templateMat, TemplateMatchModes.CCoeffNormed);
 
         // Encontrar la ubicación de la mejor coincidencia
         Cv2.MinMaxLoc(result, out _, out double maxVal, out _, out OpenCvSharp.Point maxLoc);
@@ -53,9 +50,9 @@ public class ImageFinder
     {
         try
         {
-            if (Screenshot.Default.IsCaptureSupported)
+            if (Microsoft.Maui.Media.Screenshot.IsCaptureSupported)
             {
-                IScreenshotResult screen = await Screenshot.Default.CaptureAsync();
+                IScreenshotResult screen = await Microsoft.Maui.Media.Screenshot.Default.CaptureAsync();
 
                 Stream stream = await screen.OpenReadAsync();
 
@@ -75,23 +72,27 @@ public class ImageFinder
         return null;
     }
 
-    //public static Bitmap Capture()
-    //{
-    //    // Obtener el tamaño de la pantalla
-    //    Rectangle screenSize = Screen.PrimaryScreen.Bounds;
+    public static Bitmap Capture()
+    {
+        // Obtener el tamaño de la pantalla
+        Rectangle screenSize = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
 
-    //    // Crear un bitmap con el tamaño de la pantalla
-    //    Bitmap bitmap = new Bitmap(screenSize.Width, screenSize.Height);
+        // Crear un bitmap con el tamaño de la pantalla
+        Bitmap bitmap = new Bitmap(screenSize.Width, screenSize.Height);
 
-    //    // Crear un objeto Graphics a partir del bitmap
-    //    using (Graphics g = Graphics.FromImage(bitmap))
-    //    {
-    //        // Capturar la pantalla completa
-    //        g.CopyFromScreen(screenSize.Location, System.Drawing.Point.Empty, screenSize.Size);
-    //    }
-
-    //    return bitmap;
-    //}
+        // Crear un objeto Graphics a partir del bitmap
+        using (Graphics g = Graphics.FromImage(bitmap))
+        {
+            // Capturar la pantalla completa
+            g.CopyFromScreen(screenSize.Location, System.Drawing.Point.Empty, screenSize.Size);
+        }
+        return bitmap;
+        //using (MemoryStream ms = new MemoryStream())
+        //{
+        //    bitmap.Save(ms, ImageFormat.Png);
+        //    return ms.ToArray();
+        //}
+    }
 }
 
 
