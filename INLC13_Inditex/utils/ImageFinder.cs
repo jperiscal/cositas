@@ -16,13 +16,26 @@ public class ImageFinder
     public static void FindImageOnScreen(string imagePath)
     {
         // Convertir la captura de pantalla y la imagen de búsqueda a Mat
-        Mat templateMat = Cv2.ImRead(imagePath, ImreadModes.AnyDepth);
+        Mat templateMat = Cv2.ImRead(imagePath, ImreadModes.Color);
 
+        var screenBitmap = Capture();
+        var screenMat = OpenCvSharp.Extensions.BitmapConverter.ToMat(screenBitmap);
         //byte[] desktopImage = Capture();// INLC13_Inditex.utils.ImageFinder.TakeScreenshotAsync().GetAwaiter().GetResult();
-        var screenshot = new Mat();
+        // Convertir a 3 canales si es necesario
+        if (screenMat.Channels() == 4)
+        {
+            Cv2.CvtColor(screenMat, screenMat, ColorConversionCodes.BGRA2BGR);
+        }
 
-        var screenMat = OpenCvSharp.Extensions.BitmapConverter.ToMat(Capture());
-        screenMat.ConvertTo(screenshot, templateMat.Type());
+        Mat screenshot = screenMat.Clone();
+
+        // Asegurar mismo tipo
+        if (screenshot.Type() != templateMat.Type())
+        {
+            screenshot.ConvertTo(screenshot, templateMat.Type());
+        }
+
+        //screenMat.AssignTo(screenshot, templateMat.Type());
 
         //Mat screenMat = Cv2.ImDecode(desktopImage, ImreadModes.Unchanged);//OpenCvSharp.Extensions.BitmapConverter.ToMat(screenCapture);
 
