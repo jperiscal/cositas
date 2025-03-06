@@ -14,31 +14,40 @@ namespace INLC13_Inditex
         static readonly Dictionary<int, Aplicacion> APLICACIONES_SUBSCRITAS_POR_PROCESO = new();
         static readonly List<Aplicacion> APLICACIONES_SUBSCRITAS_SIN_PROCESO = new();
 
+        protected TaskCompletionSource<bool> eventoEsperado = new TaskCompletionSource<bool>();
+
         /// <summary>
+        /// En este fragmento de codigo se realiza la suscripcion a los eventos de cambio de estructur del elemento raiz (actual escritorio)
+        /// A cada cambio en el escritorio "eventHandler" del metodo "Automation.AddStructureChangedEventHandler"
         /// https://learn.microsoft.com/es-es/dotnet/csharp/programming-guide/classes-and-structs/static-constructors
         /// </summary>
+        /// <see cref="https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/ui-automation-events-overview"/>
         static Aplicacion()
         {
             Automation.AddStructureChangedEventHandler(
                 AutomationElement.RootElement,
                 TreeScope.Children,
                 new StructureChangedEventHandler(
-                    (object sender, System.Windows.Automation.StructureChangedEventArgs e) =>
+                   async (object sender, System.Windows.Automation.StructureChangedEventArgs e) =>
                     {
                         System.Windows.Automation.AutomationElement? element = sender as AutomationElement;
 
                         if (element is null) return;
 
-                        Console.WriteLine("Estructura cambiada:" + element.Current.ProcessId);
+                        //Console.Write("Estructura cambiada: Proceso: " + element.Current.ProcessId);
 
                         try
                         {
+                            // SI el AutomationElement afectado pertenece a una a un objeto de la clase Aplicacion
+                            // con un proceso asignado a este
                             int id_proceso = element!.Current.ProcessId;
                             if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(id_proceso, out var app))
                             {
+
+                                app.eventoEsperado.SetResult(true);
                                 app.ManageElement(element);
                             }
-                            else
+                            else //En caso contrario, se revisa la lista de aplicaciones sin proceso asignado
                             {
                                 //Se asociada la aplicacion subscrita a su correspondiente proceso
                                 app = APLICACIONES_SUBSCRITAS_SIN_PROCESO.Find(
@@ -47,33 +56,46 @@ namespace INLC13_Inditex
                                         )
                                     );
 
+                                // SI se encuentra una aplicacion sin proceso asignado
+                                // Y se logra asociar a un proceso (porque hasta ahora no estaba asocieada)
                                 if (app != null && APLICACIONES_SUBSCRITAS_POR_PROCESO.TryAdd(id_proceso, app))
                                 {
+                                    app.AppProcess = Process.GetProcessById(id_proceso);
+
+                                    app.AplicationAutomationElements.Add("principal" /** TODO **/, element);
+
                                     APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(app);
 
-                                    Automation.AddAutomationEventHandler(
-                                        AutomationElement.AutomationPropertyChangedEvent,
-                                        element, TreeScope.Descendants,
-                                        new AutomationEventHandler((object sender, System.Windows.Automation.AutomationEventArgs e) =>
-                                        {
-                                            Console.WriteLine("Propiedad cambiada: " + e.ToString());
-                                        }
-                                        )
-                                    );
+                                    Console.WriteLine($"Aplicacion asociada a proceso: {id_proceso}");
+
+                                    //Automation.AddAutomationPropertyChangedEventHandler(
+                                    //    element: element,
+                                    //    scope: TreeScope.Descendants,
+                                    //    eventHandler: new AutomationPropertyChangedEventHandler(async (object sender, System.Windows.Automation.AutomationPropertyChangedEventArgs e) =>
+                                    //    {
+                                    //        Console.WriteLine("Propiedad cambiada: " + e.ToString() + " \n");
+                                    //    }
+                                    //    ),
+                                    //    properties: AutomationElement.NameProperty
+                                    //);
+
+                                    app.eventoEsperado.SetResult(true);
                                 }
                             }
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine(ex.Message);
+                            throw new Exception(ex.Message);
                         }
 
-                        Console.WriteLine("ProcessId: " + (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty) + "  " + element.Current.ProcessId);
+                        Console.WriteLine($"Estructura cambiada: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
+                        Console.WriteLine();
                     }
                 )
             );
 
         }
+
         protected System.Text.RegularExpressions.Regex VentanaPrincipal_patron;
         protected string NombreProceso;
         protected System.Diagnostics.Process? AppProcess;
@@ -108,7 +130,8 @@ namespace INLC13_Inditex
                 {
                     APLICACIONES_SUBSCRITAS_SIN_PROCESO.Add(this);
                     return;
-                };
+                }
+                ;
 
 
                 // Encontrar en AutomationElement correspondiente a la ventana principal (MainWindow)
@@ -150,9 +173,28 @@ namespace INLC13_Inditex
 
         }
 
-        public abstract void Start();
+        public abstract Task StartAsync(int timeout = 60000);
         public abstract void Stop();
 
+        #region Utilities
+        public static void click(AutomationElement element)
+        {
+            if (element is null) throw new ArgumentNullException();
 
+            // Obtener el patrón InvokePattern del elemento
+            if (element.TryGetCurrentPattern(InvokePattern.Pattern, out object invokePattern))
+            {
+                // Invocar el patrón para hacer clic en el elemento
+                ((InvokePattern)invokePattern).Invoke();
+            }
+            else
+            {
+                var point = element.GetClickablePoint();
+                Win32APITools.click_raton_izquierdo((int)point.X, (int)point.Y);
+            }
+        }
+        #endregion
     }
+
+
 }

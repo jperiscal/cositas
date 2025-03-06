@@ -13,7 +13,7 @@ using Microsoft.Maui.ApplicationModel;
 namespace INLC13_Inditex.utils;
 public class ImageFinder
 {
-    public static void FindImageOnScreen(string imagePath)
+    public static System.Windows.Rect FindImageOnScreen(string imagePath)
     {
         // Convertir la captura de pantalla y la imagen de búsqueda a Mat
         Mat templateMat = Cv2.ImRead(imagePath, ImreadModes.Color);
@@ -47,12 +47,15 @@ public class ImageFinder
         Cv2.MinMaxLoc(result, out _, out double maxVal, out _, out OpenCvSharp.Point maxLoc);
 
         // Si la coincidencia es suficientemente buena, marcar la ubicación
+        OpenCvSharp.Rect rect = new OpenCvSharp.Rect(maxLoc, templateMat.Size());
         if (maxVal > 0.8) // Umbral de coincidencia
         {
-            Cv2.Rectangle(screenMat, new Rect(maxLoc, templateMat.Size()), Scalar.Red, 2);
-            Cv2.ImShow("Resultado", screenMat);
-            Cv2.WaitKey();
+            Cv2.Rectangle(screenMat, rect, Scalar.Red, 2);
+            //Cv2.ImShow("Resultado", screenMat);
+            
+            //Cv2.WaitKey();
         }
+        return new System.Windows.Rect(rect.X, rect.Y, rect.Width, rect.Height);
     }
 
     /// <summary>

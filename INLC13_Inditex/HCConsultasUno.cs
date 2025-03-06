@@ -1,6 +1,7 @@
 ﻿using INLC13_Inditex.utils;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -25,10 +26,12 @@ namespace INLC13_Inditex
             this.fileName = launcher;
         }
 
-        public override void Start()
+        public override async Task StartAsync(int timeout = 60000)
         {
             if (!this.AplicationAutomationElements.ContainsKey("principal"))
             {
+                this.subscribe();
+
                 System.Diagnostics.Process proc = new();
                 proc.StartInfo.FileName = this.fileName;
                 proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.name={this.usuario}");
@@ -45,9 +48,30 @@ namespace INLC13_Inditex
 
                 proc.Start();
 
-                this.subscribe();
+                // Espera el evento con un timeout de 3 segundos
+                try
+                {
+                    // Crear una instancia de Stopwatch
+                    Stopwatch stopwatch = new Stopwatch();
 
-                Task.Delay(30000).GetAwaiter().GetResult();
+                    // Iniciar el cronómetro
+                    stopwatch.Start();
+
+                    // Llamar al método que deseas medir
+                    await this.eventoEsperado.Task.WaitAsync(TimeSpan.FromMilliseconds(timeout));
+
+                    // Detener el cronómetro
+                    stopwatch.Stop();
+
+                    // Mostrar el tiempo transcurrido
+                    Console.WriteLine("Fin espera - Tiempo transcurrido: " + stopwatch.Elapsed.TotalMilliseconds + " ms");
+
+                }
+                catch (TimeoutException)
+                {
+                    Console.WriteLine("Timeout: El evento no se generó a tiempo.");
+                }
+                //Task.Delay(30000).GetAwaiter().GetResult();
             }
         }
 
@@ -63,13 +87,15 @@ namespace INLC13_Inditex
 
         public void abreApp(App app)
         {
-            ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\data\MT.jpg");
-            System.Windows.Automation.Condition condition = new AndCondition([
-                         /*new PropertyCondition(AutomationElement.BoundingRectangleProperty, new Rect(new Point(1156,195),new Point(1345,329))),*/
-                            new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Pane),
-                        ]);
-            var elements =/* AutomationElement.RootElement*/this.AplicationAutomationElements["principal"].FindFirst(TreeScope.Descendants, condition)/*.Cast<AutomationElement>()*/;
-            throw new NotImplementedException();
+            var rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\data\MT.jpg");
+
+            this.AplicationAutomationElements["principal"].SetFocus();
+
+            var element = AutomationElement.FromPoint(new System.Windows.Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+
+            if (element is null) throw new Exception("No se ha encontrado elemento por imagen en el metodo 'abreApp'");
+
+            Aplicacion.click(element);
         }
 
         public void setFecha()

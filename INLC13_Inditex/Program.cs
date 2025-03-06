@@ -27,7 +27,7 @@ HCConsultasUno consultasApp = new(usuario: usuario,
 
 Console.WriteLine("Inicio Programa!");
 
-consultasApp.Start();
+await consultasApp.StartAsync();
 
 consultasApp.abreApp(HCConsultasUno.App.MT);
 
