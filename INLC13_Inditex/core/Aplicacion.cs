@@ -7,7 +7,26 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Automation;
 
-namespace INLC13_Inditex
+/**
+ * diferencias clave entre AutomationElement.StructureChangedEvent y WindowPattern.WindowOpenedEvent:
+
+AutomationElement.StructureChangedEvent:
+Propósito: Este evento se dispara cuando la estructura del árbol de automatización de la interfaz de usuario cambia. 
+Esto puede incluir la adición, eliminación o reordenamiento de elementos en la interfaz de usuario 1.
+Uso: Es útil para aplicaciones que necesitan monitorear cambios en la estructura de la interfaz de usuario, 
+como cuando se agregan o eliminan controles en una ventana 2.
+
+WindowPattern.WindowOpenedEvent:
+Propósito: Este evento se dispara cuando se abre una nueva ventana en la aplicación.
+Es parte del patrón de control de ventanas (WindowPattern) en la automatización de la interfaz de usuario 3.
+Uso: Es útil para aplicaciones que necesitan realizar acciones específicas cuando se abre una nueva ventana,
+como inicializar ciertos datos o ajustar la interfaz de usuario en consecuencia 3.
+En resumen, StructureChangedEvent se enfoca en cambios en la estructura de la interfaz de usuario, 
+mientras que WindowOpenedEvent se enfoca en la apertura de nuevas ventanas.
+ */
+
+
+namespace INLC13_Inditex.core
 {
     internal abstract class Aplicacion
     {
@@ -28,9 +47,9 @@ namespace INLC13_Inditex
                 AutomationElement.RootElement,
                 TreeScope.Children,
                 new StructureChangedEventHandler(
-                   async (object sender, System.Windows.Automation.StructureChangedEventArgs e) =>
+                   async (sender, e) =>
                     {
-                        System.Windows.Automation.AutomationElement? element = sender as AutomationElement;
+                        AutomationElement? element = sender as AutomationElement;
 
                         if (element is null) return;
 
@@ -94,17 +113,38 @@ namespace INLC13_Inditex
                 )
             );
 
+            Automation.AddAutomationEventHandler(
+                WindowPattern.WindowOpenedEvent,
+                AutomationElement.RootElement,
+                TreeScope.Descendants,
+                new AutomationEventHandler(async (sender, automationEventArgs) =>
+                {
+                    AutomationElement? element = sender as AutomationElement;
+                    if (element is null) return;
+                    //Console.WriteLine("Ventana abierta: " + element.Current.Name);
+                    try
+                    {
+                        Console.WriteLine($"Evento ventana: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new Exception(ex.Message);
+                    }
+                })
+            );
+
         }
 
         protected System.Text.RegularExpressions.Regex VentanaPrincipal_patron;
         protected string NombreProceso;
-        protected System.Diagnostics.Process? AppProcess;
+        protected Process? AppProcess;
         protected Dictionary<string, AutomationElement> AplicationAutomationElements = new();
+        public Dictionary<string, Ventana> Ventanas { get; set; } = new();
 
         public Aplicacion(string expresionRegular, string nombreProceso)
         {
-            this.VentanaPrincipal_patron = new(expresionRegular);
-            this.NombreProceso = nombreProceso;
+            VentanaPrincipal_patron = new(expresionRegular);
+            NombreProceso = nombreProceso;
         }
 
 
@@ -116,17 +156,17 @@ namespace INLC13_Inditex
                 // Disponer del proceso al que pertenece la ventana principal de la aplicacion
                 if (AppProcess is null)
                 {
-                    System.Diagnostics.Process[] procs = [];
+                    Process[] procs = [];
 
-                    if (this.NombreProceso is not null) procs = System.Diagnostics.Process.GetProcessesByName(this.NombreProceso);
+                    if (NombreProceso is not null) procs = Process.GetProcessesByName(NombreProceso);
 
-                    if (procs.Length == 0) procs = System.Diagnostics.Process.GetProcesses();
+                    if (procs.Length == 0) procs = Process.GetProcesses();
 
-                    this.AppProcess = procs.FirstOrDefault(proc => this.VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle), null);
+                    AppProcess = procs.FirstOrDefault(proc => VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle), null);
                 }
                 else APLICACIONES_SUBSCRITAS_POR_PROCESO.Add(AppProcess.Id, this);
 
-                if (this.AppProcess is null)
+                if (AppProcess is null)
                 {
                     APLICACIONES_SUBSCRITAS_SIN_PROCESO.Add(this);
                     return;
@@ -137,15 +177,15 @@ namespace INLC13_Inditex
                 // Encontrar en AutomationElement correspondiente a la ventana principal (MainWindow)
 
                 Condition condition = new AndCondition([
-                            new PropertyCondition(AutomationElement.ProcessIdProperty, this.AppProcess.Id),
-                            new PropertyCondition(AutomationElement.NativeWindowHandleProperty, (int)this.AppProcess.MainWindowHandle),
+                            new PropertyCondition(AutomationElement.ProcessIdProperty, AppProcess.Id),
+                            new PropertyCondition(AutomationElement.NativeWindowHandleProperty, (int)AppProcess.MainWindowHandle),
                         ]);
                 var elements = AutomationElement.RootElement.FindAll(TreeScope.Children, condition).Cast<AutomationElement>();
 
                 if (elements.Count() > 1)
                 {
                     elements = elements.Where(element =>
-                                            this.VentanaPrincipal_patron.IsMatch((string)element.GetCurrentPropertyValue(AutomationElement.NameProperty))
+                                            VentanaPrincipal_patron.IsMatch((string)element.GetCurrentPropertyValue(AutomationElement.NameProperty))
                                         ).Where(element =>
                                             APLICACIONES_SUBSCRITAS_POR_PROCESO.ContainsKey((int)element.GetCurrentPropertyValue(AutomationElement.ProcessIdProperty))
                                         );
@@ -155,7 +195,7 @@ namespace INLC13_Inditex
                 {
                     AutomationElement element = elements.First();
 
-                    if (AppProcess is null) this.AppProcess = System.Diagnostics.Process.GetProcessById((int)element.GetCurrentPropertyValue(AutomationElement.ProcessIdProperty));
+                    if (AppProcess is null) AppProcess = Process.GetProcessById((int)element.GetCurrentPropertyValue(AutomationElement.ProcessIdProperty));
 
                     AplicationAutomationElements.Add("principal" /** TODO **/, element);
                 }
@@ -164,11 +204,11 @@ namespace INLC13_Inditex
 
         protected void unsubscribe()
         {
-            APLICACIONES_SUBSCRITAS_POR_PROCESO.Remove(this.AppProcess.Id);
+            APLICACIONES_SUBSCRITAS_POR_PROCESO.Remove(AppProcess.Id);
             APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(this);
         }
 
-        protected void ManageElement(System.Windows.Automation.AutomationElement elment)
+        protected void ManageElement(AutomationElement elment)
         {
 
         }

@@ -1,4 +1,5 @@
-﻿using INLC13_Inditex.utils;
+﻿using INLC13_Inditex.core;
+using INLC13_Inditex.utils;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -8,7 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 
-namespace INLC13_Inditex
+namespace INLC13_Inditex.HCConsultas
 {
     internal class HCConsultasUno : Aplicacion
     {
@@ -21,30 +22,30 @@ namespace INLC13_Inditex
         {
             this.usuario = usuario;
             this.dominio = dominio;
-            this.password = pwd;
-            this.ijpl = ijlp;
-            this.fileName = launcher;
+            password = pwd;
+            ijpl = ijlp;
+            fileName = launcher;
         }
 
         public override async Task StartAsync(int timeout = 60000)
         {
-            if (!this.AplicationAutomationElements.ContainsKey("principal"))
+            if (!AplicationAutomationElements.ContainsKey("principal"))
             {
-                this.subscribe();
+                subscribe();
 
-                System.Diagnostics.Process proc = new();
-                proc.StartInfo.FileName = this.fileName;
-                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.name={this.usuario}");
-                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.password={this.password}");
-                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessDomain={this.dominio}");
-                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessUser={this.usuario}");
-                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessPassword={this.password}");
-                proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.user={this.usuario}");
-                proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.pass={this.password}");
-                proc.StartInfo.ArgumentList.Add($"-J-Dservice.user={this.usuario}");
-                proc.StartInfo.ArgumentList.Add($"-J-Dservice.password={this.password}");
+                Process proc = new();
+                proc.StartInfo.FileName = fileName;
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.name={usuario}");
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.password={password}");
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessDomain={dominio}");
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessUser={usuario}");
+                proc.StartInfo.ArgumentList.Add($"-J-Djnlp.remoteAccessPassword={password}");
+                proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.user={usuario}");
+                proc.StartInfo.ArgumentList.Add($"-J-Dauthentication.pass={password}");
+                proc.StartInfo.ArgumentList.Add($"-J-Dservice.user={usuario}");
+                proc.StartInfo.ArgumentList.Add($"-J-Dservice.password={password}");
                 proc.StartInfo.ArgumentList.Add("-J-Djnlp.url.authentication.mode=BASIC");
-                proc.StartInfo.ArgumentList.Add(this.ijpl);
+                proc.StartInfo.ArgumentList.Add(ijpl);
 
                 proc.Start();
 
@@ -58,7 +59,7 @@ namespace INLC13_Inditex
                     stopwatch.Start();
 
                     // Llamar al método que deseas medir
-                    await this.eventoEsperado.Task.WaitAsync(TimeSpan.FromMilliseconds(timeout));
+                    await eventoEsperado.Task.WaitAsync(TimeSpan.FromMilliseconds(timeout));
 
                     // Detener el cronómetro
                     stopwatch.Stop();
@@ -87,15 +88,15 @@ namespace INLC13_Inditex
 
         public void abreApp(App app)
         {
-            var rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\data\MT.jpg");
+            var rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\MT.jpg");
 
-            this.AplicationAutomationElements["principal"].SetFocus();
+            //this.AplicationAutomationElements["principal"].SetFocus();
 
             var element = AutomationElement.FromPoint(new System.Windows.Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
 
             if (element is null) throw new Exception("No se ha encontrado elemento por imagen en el metodo 'abreApp'");
 
-            Aplicacion.click(element);
+            click(element);
         }
 
         public void setFecha()
