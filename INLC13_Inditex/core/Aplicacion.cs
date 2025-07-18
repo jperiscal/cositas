@@ -113,18 +113,15 @@ namespace INLC13_Inditex.core
                 )
             );
 
-            Automation.AddAutomationEventHandler(
-                WindowPattern.WindowOpenedEvent,
-                AutomationElement.RootElement,
-                TreeScope.Descendants,
-                new AutomationEventHandler(async (sender, automationEventArgs) =>
+            Automation.AddAutomationFocusChangedEventHandler(new AutomationFocusChangedEventHandler(
+                async (sender, e) =>
                 {
                     AutomationElement? element = sender as AutomationElement;
                     if (element is null) return;
-                    //Console.WriteLine("Ventana abierta: " + element.Current.Name);
+                    //Console.WriteLine("Foco cambiado: " + element.Current.Name);
                     try
                     {
-                        Console.WriteLine($"Evento ventana: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
+                        Console.WriteLine($"Foco cambiado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
                     }
                     catch (Exception ex)
                     {
@@ -132,6 +129,25 @@ namespace INLC13_Inditex.core
                     }
                 })
             );
+            //Automation.AddAutomationEventHandler(
+            //    AutomationElement.WindowOpenedEvent,
+            //    AutomationElement.RootElement,
+            //    TreeScope.Descendants,
+            //    new AutomationEventHandler(async (sender, automationEventArgs) =>
+            //    {
+            //        AutomationElement? element = sender as AutomationElement;
+            //        if (element is null) return;
+            //        //Console.WriteLine("Ventana abierta: " + element.Current.Name);
+            //        try
+            //        {
+            //            Console.WriteLine($"Evento ventana: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
+            //        }
+            //        catch (Exception ex)
+            //        {
+            //            throw new Exception(ex.Message);
+            //        }
+            //    })
+            //);
 
         }
 
