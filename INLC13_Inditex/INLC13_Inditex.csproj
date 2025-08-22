@@ -13,17 +13,25 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.1" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.1" />
-    <PackageReference Include="Microsoft.Maui.Controls.Core" Version="9.0.30" />
-    <PackageReference Include="Microsoft.Maui.Core" Version="9.0.30" />
-    <PackageReference Include="Microsoft.Maui.Essentials" Version="9.0.30" />
-    <PackageReference Include="Microsoft.Maui.Graphics" Version="9.0.30" />
-    <PackageReference Include="Microsoft.Maui.Resizetizer" Version="9.0.30" />
-    <PackageReference Include="Microsoft.Windows.Compatibility" Version="9.0.1" />
-    <PackageReference Include="OpenCvSharp4" Version="4.10.0.20241108" />
-    <PackageReference Include="OpenCvSharp4.Extensions" Version="4.10.0.20241108" />
-    <PackageReference Include="OpenCvSharp4.Windows" Version="4.10.0.20241108" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="9.0.8" />
+    <PackageReference Include="Microsoft.Maui.Controls.Core" Version="9.0.100" />
+    <PackageReference Include="Microsoft.Maui.Core" Version="9.0.100" />
+    <PackageReference Include="Microsoft.Maui.Essentials" Version="9.0.100" />
+    <PackageReference Include="Microsoft.Maui.Graphics" Version="9.0.100" />
+    <PackageReference Include="Microsoft.Maui.Resizetizer" Version="9.0.100" />
+    <PackageReference Include="Microsoft.Windows.Compatibility" Version="9.0.8" />
+    <PackageReference Include="OpenCvSharp4" Version="4.11.0.20250507" />
+    <PackageReference Include="OpenCvSharp4.Extensions" Version="4.11.0.20250507" />
+    <PackageReference Include="OpenCvSharp4.Windows" Version="4.11.0.20250507" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="HCConsultas\configuracion.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

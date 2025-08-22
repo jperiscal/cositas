@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Extensions.Logging;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -59,7 +60,7 @@ namespace INLC13_Inditex.core
                         {
                             // SI el AutomationElement afectado pertenece a una a un objeto de la clase Aplicacion
                             // con un proceso asignado a este
-                            int id_proceso = element!.Current.ProcessId;
+                            int id_proceso = element.Current.ProcessId;
                             if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(id_proceso, out var app))
                             {
 
@@ -157,10 +158,13 @@ namespace INLC13_Inditex.core
         protected Dictionary<string, AutomationElement> AplicationAutomationElements = new();
         public Dictionary<string, Ventana> Ventanas { get; set; } = new();
 
-        public Aplicacion(string expresionRegular, string nombreProceso)
+        protected ILogger? _logger;
+
+        public Aplicacion(string expresionRegular, string nombreProceso, ILogger? _logger)
         {
             VentanaPrincipal_patron = new(expresionRegular);
             NombreProceso = nombreProceso;
+            _logger = _logger;
         }
 
 
@@ -226,7 +230,8 @@ namespace INLC13_Inditex.core
 
         protected void ManageElement(AutomationElement elment)
         {
-
+            Console.WriteLine($"Elemento gestionado: Proceso: {elment.Current.ProcessId} - Nombre: \"{(string)elment.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
+            _logger?.LogInformation($"Elemento gestionado: Proceso: {elment.Current.ProcessId} - Nombre: \"{(string)elment.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
         }
 
         public abstract Task StartAsync(int timeout = 60000);

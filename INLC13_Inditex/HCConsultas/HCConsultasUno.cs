@@ -1,5 +1,6 @@
 ﻿using INLC13_Inditex.core;
 using INLC13_Inditex.utils;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -18,7 +19,7 @@ namespace INLC13_Inditex.HCConsultas
         protected string password;
         protected string ijpl;
         protected string fileName;
-        public HCConsultasUno(string usuario, string dominio, string pwd, string ijlp, string launcher, string expresionRegular, string nombreProceso) : base(expresionRegular, nombreProceso)
+        public HCConsultasUno(string usuario, string dominio, string pwd, string ijlp, string launcher, string expresionRegular, string nombreProceso, ILogger? _logger) : base(expresionRegular, nombreProceso, _logger: _logger)
         {
             this.usuario = usuario;
             this.dominio = dominio;
