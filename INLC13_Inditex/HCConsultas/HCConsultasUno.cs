@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
@@ -80,6 +81,20 @@ namespace INLC13_Inditex.HCConsultas
         public override void Stop()
         {
             throw new NotImplementedException();
+        }
+
+        /// <summary>
+        /// https://learn.microsoft.com/es-es/dotnet/standard/base-types/the-regular-expression-object-model
+        /// </summary>
+        /// <param name="element"></param>
+        protected override void ManageElement(AutomationElement element)
+        {
+            string nombreVentana = (string) element.GetCurrentPropertyValue(AutomationElement.NameProperty);
+            var match = Regex.Match(nombreVentana, @"(.*Ranking.*) | (.*Multitransferencia.*) | (.*Enviado / Vendido.*) | (.*Análisis.*)");
+            Console.WriteLine(match.Value);
+            //this.VentanasList.Add();
+            Console.WriteLine($"Elemento gestionado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
+            _logger?.LogInformation($"Elemento gestionado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
         }
 
         public enum App

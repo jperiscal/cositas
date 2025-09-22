@@ -63,9 +63,10 @@ namespace INLC13_Inditex.core
                             int id_proceso = element.Current.ProcessId;
                             if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(id_proceso, out var app))
                             {
-
-                                app.eventoEsperado.SetResult(true);
+                                //Si es una nueva ventana, se añade a la lista de ventanas de la aplicacion
                                 app.ManageElement(element);
+
+                                app.eventoEsperado.TrySetResult(true);
                             }
                             else //En caso contrario, se revisa la lista de aplicaciones sin proceso asignado
                             {
@@ -99,7 +100,7 @@ namespace INLC13_Inditex.core
                                     //    properties: AutomationElement.NameProperty
                                     //);
 
-                                    app.eventoEsperado.SetResult(true);
+                                    app.eventoEsperado.TrySetResult(true);
                                 }
                             }
                         }
@@ -114,22 +115,22 @@ namespace INLC13_Inditex.core
                 )
             );
 
-            Automation.AddAutomationFocusChangedEventHandler(new AutomationFocusChangedEventHandler(
-                async (sender, e) =>
-                {
-                    AutomationElement? element = sender as AutomationElement;
-                    if (element is null) return;
-                    //Console.WriteLine("Foco cambiado: " + element.Current.Name);
-                    try
-                    {
-                        Console.WriteLine($"Foco cambiado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new Exception(ex.Message);
-                    }
-                })
-            );
+            //Automation.AddAutomationFocusChangedEventHandler(new AutomationFocusChangedEventHandler(
+            //    async (sender, e) =>
+            //    {
+            //        AutomationElement? element = sender as AutomationElement;
+            //        if (element is null) return;
+            //        //Console.WriteLine("Foco cambiado: " + element.Current.Name);
+            //        try
+            //        {
+            //            Console.WriteLine($"Foco cambiado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
+            //        }
+            //        catch (Exception ex)
+            //        {
+            //            throw new Exception(ex.Message);
+            //        }
+            //    })
+            //);
             //Automation.AddAutomationEventHandler(
             //    AutomationElement.WindowOpenedEvent,
             //    AutomationElement.RootElement,
@@ -156,6 +157,8 @@ namespace INLC13_Inditex.core
         protected string NombreProceso;
         protected Process? AppProcess;
         protected Dictionary<string, AutomationElement> AplicationAutomationElements = new();
+        protected List<Ventana> VentanasList = new();
+
         public Dictionary<string, Ventana> Ventanas { get; set; } = new();
 
         protected ILogger? _logger;
@@ -228,13 +231,10 @@ namespace INLC13_Inditex.core
             APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(this);
         }
 
-        protected void ManageElement(AutomationElement elment)
-        {
-            Console.WriteLine($"Elemento gestionado: Proceso: {elment.Current.ProcessId} - Nombre: \"{(string)elment.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
-            _logger?.LogInformation($"Elemento gestionado: Proceso: {elment.Current.ProcessId} - Nombre: \"{(string)elment.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
-        }
+        protected abstract void ManageElement(AutomationElement element);
 
         public abstract Task StartAsync(int timeout = 60000);
+
         public abstract void Stop();
 
         #region Utilities
