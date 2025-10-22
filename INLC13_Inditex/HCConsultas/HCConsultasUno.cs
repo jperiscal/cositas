@@ -29,6 +29,12 @@ namespace INLC13_Inditex.HCConsultas
             fileName = launcher;
         }
 
+        /// <summary>
+        /// Arranque de aplicación HCConsultas Uno. 
+        /// Este espera a que aparezca la ventana que se considera principal para continuar.
+        /// </summary>
+        /// <param name="timeout"></param>
+        /// <returns></returns>
         public override async Task StartAsync(int timeout = 60000)
         {
             if (!AplicationAutomationElements.ContainsKey("principal"))
@@ -89,7 +95,7 @@ namespace INLC13_Inditex.HCConsultas
         /// <param name="element"></param>
         protected override void ManageElement(AutomationElement element)
         {
-            string nombreVentana = (string) element.GetCurrentPropertyValue(AutomationElement.NameProperty);
+            string nombreVentana = (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty);
             var match = Regex.Match(nombreVentana, @"(.*Ranking.*) | (.*Multitransferencia.*) | (.*Enviado / Vendido.*) | (.*Análisis.*)");
             Console.WriteLine(match.Value);
             //this.VentanasList.Add();
@@ -115,34 +121,34 @@ namespace INLC13_Inditex.HCConsultas
             click(element);
         }
 
-        public void setFecha()
-        {
-            throw new NotImplementedException();
-        }
+        //public void setFecha()
+        //{
+        //    throw new NotImplementedException();
+        //}
 
-        public void setSeccion(string seccion)
-        {
-            throw new NotImplementedException();
-        }
-        public void setCampaña(int temporada, int anno)
-        {
-            throw new NotImplementedException();
-        }
-        public void setCriterioVenta(string criterio)
-        {
-            throw new NotImplementedException();
-        }
-        public void setConfiguracion(string configuracion)
-        {
-            throw new NotImplementedException();
-        }
-        public void setDoblesReferencias(bool check)
-        {
-            throw new NotImplementedException();
-        }
-        public void setNivelPresentacion(string[] niveles)
-        {
-            throw new NotImplementedException();
-        }
+        //public void setSeccion(string seccion)
+        //{
+        //    throw new NotImplementedException();
+        //}
+        //public void setCampaña(int temporada, int anno)
+        //{
+        //    throw new NotImplementedException();
+        //}
+        //public void setCriterioVenta(string criterio)
+        //{
+        //    throw new NotImplementedException();
+        //}
+        //public void setConfiguracion(string configuracion)
+        //{
+        //    throw new NotImplementedException();
+        //}
+        //public void setDoblesReferencias(bool check)
+        //{
+        //    throw new NotImplementedException();
+        //}
+        //public void setNivelPresentacion(string[] niveles)
+        //{
+        //    throw new NotImplementedException();
+        //}
     }
 }
