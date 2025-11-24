@@ -29,7 +29,7 @@ mientras que WindowOpenedEvent se enfoca en la apertura de nuevas ventanas.
 
 namespace INLC13_Inditex.core
 {
-    internal abstract class Aplicacion
+    public abstract class Aplicacion
     {
         static readonly Dictionary<int, Aplicacion> APLICACIONES_SUBSCRITAS_POR_PROCESO = new();
         static readonly List<Aplicacion> APLICACIONES_SUBSCRITAS_SIN_PROCESO = new();

@@ -67,7 +67,8 @@ Console.WriteLine("Inicio Programa!");
 
 await consultasApp.StartAsync();
 
-consultasApp.abreApp(HCConsultasUno.App.MT);
+consultasApp.abreApp<Multitransferencia>(out Multitransferencia ventanaMT);
+Console.WriteLine($"{ventanaMT.titulo}");
 
 // ===========================================================================//
 

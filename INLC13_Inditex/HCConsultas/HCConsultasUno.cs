@@ -108,10 +108,30 @@ namespace INLC13_Inditex.HCConsultas
             RK, EV, MT, AH
         }
 
-        public void abreApp(App app)
+        //TODO: completar el metodo
+        public void abreApp<T>(/*App app, */out T ventana) where T : Ventana, new()
         {
-            var rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\MT.jpg");
+            Rect rect=Rect.Empty;
 
+            switch (typeof(T))
+            {
+                case Type type when type == typeof(Multitransferencia):
+                    rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\MT.jpg");
+                    break;
+                //case Type type when type == typeof(Ranking):
+                //    rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\RK.jpg");
+                //    break;
+                //case Type type when type == typeof(EnviadoVendido):
+                //    rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\EV.jpg");
+                //    break;
+                //case Type type when type == typeof(AnalisisHistorico):
+                //    rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\AH.jpg");
+                //    break;
+                case Type type when type == typeof(Ventana):
+                    break;
+                default:
+                    throw new NotImplementedException();
+            }
             //this.AplicationAutomationElements["principal"].SetFocus();
 
             var element = AutomationElement.FromPoint(new System.Windows.Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
@@ -119,6 +139,9 @@ namespace INLC13_Inditex.HCConsultas
             if (element is null) throw new Exception("No se ha encontrado elemento por imagen en el metodo 'abreApp'");
 
             click(element);
+
+            ventana = new T();
+
         }
 
         //public void setFecha()

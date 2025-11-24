@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace INLC13_Inditex.core;
 
-class Ventana
+public class Ventana
 {
     public Aplicacion app { get; set; }
     public System.Text.RegularExpressions.Regex RegexTitulo { get; }
