@@ -2,6 +2,6 @@
   "app": {
     "ijlp": "https://axinweb.central.inditex.grp/aplicaciones/logisticacomercial/LOCMAPPCLI-HCConsulta1/run_pro.ijlp",
     "fileName": "C:\\Program Files\\AmigaLauncher\\amglauncher.exe",
-    "regexTitulo": "AppHCConsultasUno v*"
+    "regexTitulo": "CONSULTASUNO.*"
   }
 }

@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Automation;
 
@@ -34,6 +35,7 @@ namespace INLC13_Inditex.core
         static readonly Dictionary<int, Aplicacion> APLICACIONES_SUBSCRITAS_POR_PROCESO = new();
         static readonly List<Aplicacion> APLICACIONES_SUBSCRITAS_SIN_PROCESO = new();
 
+        protected readonly Dictionary<string, TaskCompletionSource<AutomationElement>> VentanasPendintes = new();
         protected TaskCompletionSource<bool> eventoEsperado = new TaskCompletionSource<bool>();
 
         /// <summary>
@@ -48,33 +50,57 @@ namespace INLC13_Inditex.core
                 AutomationElement.RootElement,
                 TreeScope.Children,
                 new StructureChangedEventHandler(
-                   async (sender, e) =>
+                   /*async*/ (sender, e) =>
                     {
                         AutomationElement? element = sender as AutomationElement;
 
                         if (element is null) return;
-
-                        //Console.Write("Estructura cambiada: Proceso: " + element.Current.ProcessId);
 
                         try
                         {
                             // SI el AutomationElement afectado pertenece a una a un objeto de la clase Aplicacion
                             // con un proceso asignado a este
                             int id_proceso = element.Current.ProcessId;
+                            string tituloVentana = (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty);
+                            TaskCompletionSource<AutomationElement> esperaVentana=null;
+
                             if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(id_proceso, out var app))
                             {
-                                //Si es una nueva ventana, se añade a la lista de ventanas de la aplicacion
-                                app.ManageElement(element);
+                                foreach (var kv in app.VentanasPendintes)
+                                {
+                                    if (Regex.Match(tituloVentana, kv.Key).Success)
+                                    {
+                                        esperaVentana = kv.Value;
+                                        esperaVentana.TrySetResult(element);
+                                    }
+                                }
 
-                                app.eventoEsperado.TrySetResult(true);
+                                //Si es una nueva ventana, se añade a la lista de ventanas de la aplicacion
+                                //app.ManageElement(element);
+
+                                //app.eventoEsperado.TrySetResult(true);
                             }
                             else //En caso contrario, se revisa la lista de aplicaciones sin proceso asignado
                             {
                                 //Se asociada la aplicacion subscrita a su correspondiente proceso
                                 app = APLICACIONES_SUBSCRITAS_SIN_PROCESO.Find(
-                                        ap => ap.VentanaPrincipal_patron.IsMatch(
+                                        appExplorada =>
+                                        {
+                                            foreach (var kv in appExplorada.VentanasPendintes)
+                                            {
+                                                if (Regex.Match(tituloVentana, kv.Key).Success)
+                                                {
+                                                    esperaVentana = kv.Value;
+                                                    esperaVentana.TrySetResult(element);
+                                                    return true;
+                                                }
+                                            }
+                                            return false;
+                                        }
+                                        /*ap => ap.VentanaPrincipal_patron.IsMatch(
                                             (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)
-                                        )
+                                        )*/
+                                        //ap => ap.ManageElement(element)
                                     );
 
                                 // SI se encuentra una aplicacion sin proceso asignado
@@ -83,7 +109,7 @@ namespace INLC13_Inditex.core
                                 {
                                     app.AppProcess = Process.GetProcessById(id_proceso);
 
-                                    app.AplicationAutomationElements.Add("principal" /** TODO **/, element);
+                                    //app.AplicationAutomationElements.Add("principal" /** TODO **/, element);
 
                                     APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(app);
 
@@ -100,17 +126,18 @@ namespace INLC13_Inditex.core
                                     //    properties: AutomationElement.NameProperty
                                     //);
 
-                                    app.eventoEsperado.TrySetResult(true);
+                                    ////app.eventoEsperado.TrySetResult(true);
                                 }
                             }
+
+                            Console.WriteLine($"Estructura cambiada: Proceso: {id_proceso} - Nombre: \"{tituloVentana}\"");
+                            Console.WriteLine();
                         }
                         catch (Exception ex)
                         {
                             throw new Exception(ex.Message);
                         }
 
-                        Console.WriteLine($"Estructura cambiada: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
-                        Console.WriteLine();
                     }
                 )
             );
@@ -153,21 +180,23 @@ namespace INLC13_Inditex.core
 
         }
 
-        protected System.Text.RegularExpressions.Regex VentanaPrincipal_patron;
+        protected string VentanaPrincipal_patron;
         protected string NombreProceso;
         protected Process? AppProcess;
         protected Dictionary<string, AutomationElement> AplicationAutomationElements = new();
         protected List<Ventana> VentanasList = new();
+        protected Ventana? VentanaPrincipalApp;
 
         public Dictionary<string, Ventana> Ventanas { get; set; } = new();
 
         protected ILogger? _logger;
 
-        public Aplicacion(string expresionRegular, string nombreProceso, ILogger? _logger)
+        public Aplicacion(string regexpVentanaPrincipal, string nombreProceso, ILogger? _logger)
         {
-            VentanaPrincipal_patron = new(expresionRegular);
+            VentanaPrincipal_patron = new(regexpVentanaPrincipal);
             NombreProceso = nombreProceso;
             _logger = _logger;
+
         }
 
 
@@ -185,7 +214,7 @@ namespace INLC13_Inditex.core
 
                     if (procs.Length == 0) procs = Process.GetProcesses();
 
-                    AppProcess = procs.FirstOrDefault(proc => VentanaPrincipal_patron.IsMatch(proc.MainWindowTitle), null);
+                    AppProcess = procs.FirstOrDefault(proc => Regex.IsMatch(proc.MainWindowTitle, VentanaPrincipal_patron), null);
                 }
                 else APLICACIONES_SUBSCRITAS_POR_PROCESO.Add(AppProcess.Id, this);
 
@@ -208,7 +237,7 @@ namespace INLC13_Inditex.core
                 if (elements.Count() > 1)
                 {
                     elements = elements.Where(element =>
-                                            VentanaPrincipal_patron.IsMatch((string)element.GetCurrentPropertyValue(AutomationElement.NameProperty))
+                                            Regex.IsMatch((string)element.GetCurrentPropertyValue(AutomationElement.NameProperty), VentanaPrincipal_patron)
                                         ).Where(element =>
                                             APLICACIONES_SUBSCRITAS_POR_PROCESO.ContainsKey((int)element.GetCurrentPropertyValue(AutomationElement.ProcessIdProperty))
                                         );
@@ -231,11 +260,39 @@ namespace INLC13_Inditex.core
             APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(this);
         }
 
-        protected abstract void ManageElement(AutomationElement element);
+        protected abstract bool ManageElement(AutomationElement element);
 
         public abstract Task StartAsync(int timeout = 60000);
 
         public abstract void Stop();
+
+        /// <summary>
+        /// Anota la tarea de espera por el elemento ventana que coincida con el patron regexpVentana 
+        /// en el diccionario de ventanas pendientes 'Dictionary<string, TaskCompletionSource<AutomationElement>> VentanasPendintes'
+        /// Una vez que se recibe el evento de cambio de estructura del escritorio correspondiente a la ventana esperada, la elimina del diccionario
+        /// </summary>
+        /// <typeparam name="T"></typeparam>
+        /// <param name="regexpVentana"></param>
+        /// <returns></returns>
+        internal async Task<T> EsperaPorVentanaPorNombre<T>(string regexpVentana) where T : Ventana, new()
+        {
+            var esperaVentana = new TaskCompletionSource<AutomationElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            this.VentanasPendintes.Add(regexpVentana, esperaVentana);
+
+            var element = await esperaVentana.Task;
+
+            T ventana = new T()
+            {
+                app = this,
+                RegexTitulo = new Regex(regexpVentana),
+                WindowHandler = (nint)element.Current.NativeWindowHandle,
+                titulo = (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty),
+                ElementoVentana = element
+            };
+            this.VentanasPendintes.Remove(regexpVentana);
+            return ventana;
+        }
 
         #region Utilities
         public static void click(AutomationElement element)
