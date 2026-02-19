@@ -61,13 +61,17 @@ HCConsultasUno consultasApp = new(usuario: usuario,
     pwd: pwd,
     ijlp: ijlp,
     launcher: launcher,
-    expresionRegular: regexTitulo, null, loggerGenerico);
+    regexpVentanaPrincipal: regexTitulo, null, loggerGenerico);
 
 Console.WriteLine("Inicio Programa!");
 
 await consultasApp.StartAsync();
 
-consultasApp.abreApp<Multitransferencia>(out Multitransferencia ventanaMT);
+var principial = consultasApp.VentanaPrincipal;
+principial.abreApp<Multitransferencia>(out Multitransferencia ventanaMT);
+
+ventanaMT.setConfiguracion("MiConfiguracion");
+
 Console.WriteLine($"{ventanaMT.titulo}");
 
 // ===========================================================================//

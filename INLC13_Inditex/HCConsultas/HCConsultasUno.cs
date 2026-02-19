@@ -7,8 +7,8 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Automation;
 
 namespace INLC13_Inditex.HCConsultas
@@ -20,13 +20,24 @@ namespace INLC13_Inditex.HCConsultas
         protected string password;
         protected string ijpl;
         protected string fileName;
-        public HCConsultasUno(string usuario, string dominio, string pwd, string ijlp, string launcher, string expresionRegular, string nombreProceso, ILogger? _logger) : base(expresionRegular, nombreProceso, _logger: _logger)
+
+        public HerramientaComprador VentanaPrincipal => (HerramientaComprador)this.VentanaPrincipalApp;
+
+        public HCConsultasUno(string usuario, string dominio, string pwd, string ijlp, string launcher, string regexpVentanaPrincipal, string nombreProceso, ILogger? _logger)
+            : base(regexpVentanaPrincipal, nombreProceso, _logger: _logger)
         {
             this.usuario = usuario;
             this.dominio = dominio;
             password = pwd;
             ijpl = ijlp;
             fileName = launcher;
+
+
+            VentanaPrincipalApp = new HerramientaComprador()
+            {
+                app = this,
+                RegexTitulo = new Regex(regexpVentanaPrincipal),
+            };
         }
 
         /// <summary>
@@ -67,7 +78,8 @@ namespace INLC13_Inditex.HCConsultas
                     stopwatch.Start();
 
                     // Llamar al método que deseas medir
-                    await eventoEsperado.Task.WaitAsync(TimeSpan.FromMilliseconds(timeout));
+                    this.VentanaPrincipalApp = await EsperaPorVentanaPorNombre<HerramientaComprador>(this.VentanaPrincipal_patron);
+                    //await eventoEsperado.Task.WaitAsync(TimeSpan.FromMilliseconds(timeout));
 
                     // Detener el cronómetro
                     stopwatch.Stop();
@@ -93,85 +105,19 @@ namespace INLC13_Inditex.HCConsultas
         /// https://learn.microsoft.com/es-es/dotnet/standard/base-types/the-regular-expression-object-model
         /// </summary>
         /// <param name="element"></param>
-        protected override void ManageElement(AutomationElement element)
+        protected override bool ManageElement(AutomationElement element)
         {
             string nombreVentana = (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty);
             var match = Regex.Match(nombreVentana, @"(.*Ranking.*) | (.*Multitransferencia.*) | (.*Enviado / Vendido.*) | (.*Análisis.*)");
+
+       
             Console.WriteLine(match.Value);
             //this.VentanasList.Add();
             Console.WriteLine($"Elemento gestionado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
             _logger?.LogInformation($"Elemento gestionado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
+            return false;
         }
 
-        public enum App
-        {
-            RK, EV, MT, AH
-        }
 
-        //TODO: completar el metodo
-        public void abreApp<T>(/*App app, */out T ventana) where T : Ventana, new()
-        {
-            Rect rect=Rect.Empty;
-
-            switch (typeof(T))
-            {
-                case Type type when type == typeof(Multitransferencia):
-                    rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\MT.jpg");
-                    break;
-                //case Type type when type == typeof(Ranking):
-                //    rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\RK.jpg");
-                //    break;
-                //case Type type when type == typeof(EnviadoVendido):
-                //    rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\EV.jpg");
-                //    break;
-                //case Type type when type == typeof(AnalisisHistorico):
-                //    rect = ImageFinder.FindImageOnScreen(@"C:\Users\jperiscal\source\repos\INLC13_Inditex_Testing-Tools\INLC13_Inditex\HCConsultas\data\AH.jpg");
-                //    break;
-                case Type type when type == typeof(Ventana):
-                    break;
-                default:
-                    throw new NotImplementedException();
-            }
-            //this.AplicationAutomationElements["principal"].SetFocus();
-
-            var element = AutomationElement.FromPoint(new System.Windows.Point(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-
-            if (element is null) throw new Exception("No se ha encontrado elemento por imagen en el metodo 'abreApp'");
-
-            click(element);
-
-            ventana = new T();
-
-        }
-
-        //public void setFecha()
-        //{
-        //    throw new NotImplementedException();
-        //}
-
-        //public void setSeccion(string seccion)
-        //{
-        //    throw new NotImplementedException();
-        //}
-        //public void setCampaña(int temporada, int anno)
-        //{
-        //    throw new NotImplementedException();
-        //}
-        //public void setCriterioVenta(string criterio)
-        //{
-        //    throw new NotImplementedException();
-        //}
-        //public void setConfiguracion(string configuracion)
-        //{
-        //    throw new NotImplementedException();
-        //}
-        //public void setDoblesReferencias(bool check)
-        //{
-        //    throw new NotImplementedException();
-        //}
-        //public void setNivelPresentacion(string[] niveles)
-        //{
-        //    throw new NotImplementedException();
-        //}
     }
 }
