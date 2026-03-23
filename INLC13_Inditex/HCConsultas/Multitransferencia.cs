@@ -30,7 +30,7 @@ namespace INLC13_Inditex.HCConsultas
         public void setConfiguracion(string configuracion)
         {
             var configuraciones = this.ElementoVentana
-                .FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Mis Configuraciones:")).CachedParent
+                .FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Mis Configuraciones:"))
                 .FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.ClassNameProperty, "ComboBox"));
 
             var patterns = configuraciones?.GetSupportedPatterns();

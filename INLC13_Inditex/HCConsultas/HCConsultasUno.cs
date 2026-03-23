@@ -48,10 +48,10 @@ namespace INLC13_Inditex.HCConsultas
         /// <returns></returns>
         public override async Task StartAsync(int timeout = 60000)
         {
-            if (!AplicationAutomationElements.ContainsKey("principal"))
-            {
-                subscribe();
+            subscribe();
 
+            if (this.AppProcess is null/*!AplicationAutomationElements.ContainsKey("principal")*/)
+            {
                 Process proc = new();
                 proc.StartInfo.FileName = fileName;
                 proc.StartInfo.ArgumentList.Add($"-J-Djnlp.user.name={usuario}");
@@ -110,7 +110,7 @@ namespace INLC13_Inditex.HCConsultas
             string nombreVentana = (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty);
             var match = Regex.Match(nombreVentana, @"(.*Ranking.*) | (.*Multitransferencia.*) | (.*Enviado / Vendido.*) | (.*Análisis.*)");
 
-       
+
             Console.WriteLine(match.Value);
             //this.VentanasList.Add();
             Console.WriteLine($"Elemento gestionado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");

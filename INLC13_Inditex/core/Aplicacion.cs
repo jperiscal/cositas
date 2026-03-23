@@ -215,6 +215,7 @@ namespace INLC13_Inditex.core
                     if (procs.Length == 0) procs = Process.GetProcesses();
 
                     AppProcess = procs.FirstOrDefault(proc => Regex.IsMatch(proc.MainWindowTitle, VentanaPrincipal_patron), null);
+                    Console.WriteLine($"La aplicación con titulo de patron \"{this.VentanaPrincipal_patron}\" ya está disponible");
                 }
                 else APLICACIONES_SUBSCRITAS_POR_PROCESO.Add(AppProcess.Id, this);
 
@@ -280,6 +281,8 @@ namespace INLC13_Inditex.core
 
             this.VentanasPendintes.Add(regexpVentana, esperaVentana);
 
+            // Esperar a que se reciba el evento de cambio de estructura del escritorio correspondiente a la ventana esperada
+            Console.WriteLine($"Esperando por ventana: \"{regexpVentana}\"");
             var element = await esperaVentana.Task;
 
             T ventana = new T()
@@ -291,6 +294,7 @@ namespace INLC13_Inditex.core
                 ElementoVentana = element
             };
             this.VentanasPendintes.Remove(regexpVentana);
+            Console.WriteLine($"Ventana \"{regexpVentana}\" disponible");
             return ventana;
         }
 
