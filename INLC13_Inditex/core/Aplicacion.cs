@@ -62,7 +62,7 @@ namespace INLC13_Inditex.core
                             // con un proceso asignado a este
                             int id_proceso = element.Current.ProcessId;
                             string tituloVentana = (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty);
-                            TaskCompletionSource<AutomationElement> esperaVentana=null;
+                            TaskCompletionSource<AutomationElement> esperaVentana = null;
 
                             if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(id_proceso, out var app))
                             {
@@ -295,6 +295,24 @@ namespace INLC13_Inditex.core
             };
             this.VentanasPendintes.Remove(regexpVentana);
             Console.WriteLine($"Ventana \"{regexpVentana}\" disponible");
+
+
+            // Obtenemos el patrón de interacción de la ventana
+            if (ventana.ElementoVentana.TryGetCurrentPattern(WindowPattern.Pattern, out object pattern))
+            {
+                int reintentos = 0;
+                // Verificamos si el estado es 'ReadyForUserInteraction'
+                while (((WindowPattern)pattern).Current.WindowInteractionState != WindowInteractionState.ReadyForUserInteraction && reintentos < 10)
+                {
+                    Thread.Sleep(500);
+                    reintentos++;
+                }
+            }
+            else
+            {
+                bool idle = ventana.app.AppProcess.WaitForInputIdle();
+            }
+
             return ventana;
         }
 
