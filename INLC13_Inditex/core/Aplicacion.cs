@@ -38,6 +38,97 @@ namespace INLC13_Inditex.core
         protected readonly Dictionary<string, TaskCompletionSource<AutomationElement>> VentanasPendintes = new();
         protected TaskCompletionSource<bool> eventoEsperado = new TaskCompletionSource<bool>();
 
+        protected static StructureChangedEventHandler cambioEstructuraHandler = new StructureChangedEventHandler(
+                   /*async*/ (sender, e) =>
+                             {
+                                 AutomationElement? element = sender as AutomationElement;
+
+                                 if (element is null) return;
+
+                                 try
+                                 {
+                                     // SI el AutomationElement afectado pertenece a una a un objeto de la clase Aplicacion
+                                     // con un proceso asignado a este
+                                     int id_proceso = element.Current.ProcessId;
+                                     string tituloVentana = (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty);
+                                     TaskCompletionSource<AutomationElement> esperaVentana = null;
+
+                                     if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(id_proceso, out var app))
+                                     {
+                                         foreach (var kv in app.VentanasPendintes)
+                                         {
+                                             if (Regex.Match(tituloVentana, kv.Key).Success)
+                                             {
+                                                 esperaVentana = kv.Value;
+                                                 esperaVentana.TrySetResult(element);
+                                             }
+                                         }
+
+                                         //Si es una nueva ventana, se añade a la lista de ventanas de la aplicacion
+                                         //app.ManageElement(element);
+
+                                         //app.eventoEsperado.TrySetResult(true);
+                                     }
+                                     else //En caso contrario, se revisa la lista de aplicaciones sin proceso asignado
+                                     {
+                                         //Se asociada la aplicacion subscrita a su correspondiente proceso
+                                         app = APLICACIONES_SUBSCRITAS_SIN_PROCESO.Find(
+                                                 appExplorada =>
+                                                 {
+                                                     foreach (var kv in appExplorada.VentanasPendintes)
+                                                     {
+                                                         if (Regex.Match(tituloVentana, kv.Key).Success)
+                                                         {
+                                                             esperaVentana = kv.Value;
+                                                             esperaVentana.TrySetResult(element);
+                                                             return true;
+                                                         }
+                                                     }
+                                                     return false;
+                                                 }
+                                             /*ap => ap.VentanaPrincipal_patron.IsMatch(
+                                                 (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)
+                                             )*/
+                                             //ap => ap.ManageElement(element)
+                                             );
+
+                                         // SI se encuentra una aplicacion sin proceso asignado
+                                         // Y se logra asociar a un proceso (porque hasta ahora no estaba asocieada)
+                                         if (app != null && APLICACIONES_SUBSCRITAS_POR_PROCESO.TryAdd(id_proceso, app))
+                                         {
+                                             app.AppProcess = Process.GetProcessById(id_proceso);
+
+                                             //app.AplicationAutomationElements.Add("principal" /** TODO **/, element);
+
+                                             APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(app);
+
+                                             Console.WriteLine($"Aplicacion asociada a proceso: {id_proceso}");
+
+                                             //Automation.AddAutomationPropertyChangedEventHandler(
+                                             //    element: element,
+                                             //    scope: TreeScope.Descendants,
+                                             //    eventHandler: new AutomationPropertyChangedEventHandler(async (object sender, System.Windows.Automation.AutomationPropertyChangedEventArgs e) =>
+                                             //    {
+                                             //        Console.WriteLine("Propiedad cambiada: " + e.ToString() + " \n");
+                                             //    }
+                                             //    ),
+                                             //    properties: AutomationElement.NameProperty
+                                             //);
+
+                                             ////app.eventoEsperado.TrySetResult(true);
+                                         }
+                                     }
+
+                                     Console.WriteLine($"Estructura cambiada: Proceso: {id_proceso} - Nombre: \"{tituloVentana}\"");
+                                     Console.WriteLine();
+                                 }
+                                 catch (Exception ex)
+                                 {
+                                     throw new Exception(ex.Message);
+                                 }
+
+                             }
+                )
         /// <summary>
         /// En este fragmento de codigo se realiza la suscripcion a los eventos de cambio de estructur del elemento raiz (actual escritorio)
         /// A cada cambio en el escritorio "eventHandler" del metodo "Automation.AddStructureChangedEventHandler"
@@ -49,97 +140,7 @@ namespace INLC13_Inditex.core
             Automation.AddStructureChangedEventHandler(
                 AutomationElement.RootElement,
                 TreeScope.Children,
-                new StructureChangedEventHandler(
-                   /*async*/ (sender, e) =>
-                    {
-                        AutomationElement? element = sender as AutomationElement;
-
-                        if (element is null) return;
-
-                        try
-                        {
-                            // SI el AutomationElement afectado pertenece a una a un objeto de la clase Aplicacion
-                            // con un proceso asignado a este
-                            int id_proceso = element.Current.ProcessId;
-                            string tituloVentana = (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty);
-                            TaskCompletionSource<AutomationElement> esperaVentana = null;
-
-                            if (APLICACIONES_SUBSCRITAS_POR_PROCESO.TryGetValue(id_proceso, out var app))
-                            {
-                                foreach (var kv in app.VentanasPendintes)
-                                {
-                                    if (Regex.Match(tituloVentana, kv.Key).Success)
-                                    {
-                                        esperaVentana = kv.Value;
-                                        esperaVentana.TrySetResult(element);
-                                    }
-                                }
-
-                                //Si es una nueva ventana, se añade a la lista de ventanas de la aplicacion
-                                //app.ManageElement(element);
-
-                                //app.eventoEsperado.TrySetResult(true);
-                            }
-                            else //En caso contrario, se revisa la lista de aplicaciones sin proceso asignado
-                            {
-                                //Se asociada la aplicacion subscrita a su correspondiente proceso
-                                app = APLICACIONES_SUBSCRITAS_SIN_PROCESO.Find(
-                                        appExplorada =>
-                                        {
-                                            foreach (var kv in appExplorada.VentanasPendintes)
-                                            {
-                                                if (Regex.Match(tituloVentana, kv.Key).Success)
-                                                {
-                                                    esperaVentana = kv.Value;
-                                                    esperaVentana.TrySetResult(element);
-                                                    return true;
-                                                }
-                                            }
-                                            return false;
-                                        }
-                                        /*ap => ap.VentanaPrincipal_patron.IsMatch(
-                                            (string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)
-                                        )*/
-                                        //ap => ap.ManageElement(element)
-                                    );
-
-                                // SI se encuentra una aplicacion sin proceso asignado
-                                // Y se logra asociar a un proceso (porque hasta ahora no estaba asocieada)
-                                if (app != null && APLICACIONES_SUBSCRITAS_POR_PROCESO.TryAdd(id_proceso, app))
-                                {
-                                    app.AppProcess = Process.GetProcessById(id_proceso);
-
-                                    //app.AplicationAutomationElements.Add("principal" /** TODO **/, element);
-
-                                    APLICACIONES_SUBSCRITAS_SIN_PROCESO.Remove(app);
-
-                                    Console.WriteLine($"Aplicacion asociada a proceso: {id_proceso}");
-
-                                    //Automation.AddAutomationPropertyChangedEventHandler(
-                                    //    element: element,
-                                    //    scope: TreeScope.Descendants,
-                                    //    eventHandler: new AutomationPropertyChangedEventHandler(async (object sender, System.Windows.Automation.AutomationPropertyChangedEventArgs e) =>
-                                    //    {
-                                    //        Console.WriteLine("Propiedad cambiada: " + e.ToString() + " \n");
-                                    //    }
-                                    //    ),
-                                    //    properties: AutomationElement.NameProperty
-                                    //);
-
-                                    ////app.eventoEsperado.TrySetResult(true);
-                                }
-                            }
-
-                            Console.WriteLine($"Estructura cambiada: Proceso: {id_proceso} - Nombre: \"{tituloVentana}\"");
-                            Console.WriteLine();
-                        }
-                        catch (Exception ex)
-                        {
-                            throw new Exception(ex.Message);
-                        }
-
-                    }
-                )
+                cambioEstructuraHandler
             );
 
             //Automation.AddAutomationFocusChangedEventHandler(new AutomationFocusChangedEventHandler(
