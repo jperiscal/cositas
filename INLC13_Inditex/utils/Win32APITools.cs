@@ -15,7 +15,7 @@ class Win32APITools
     private class AuxInfo
     {
         public int processID;
-        public System.Collections.Generic.Dictionary<IntPtr,string> handler_Name;
+        public System.Collections.Generic.Dictionary<IntPtr, string> handler_Name;
         public bool encontrado;
         public int contadorBusquedas;
         public string regexVentanaPrincipal;
@@ -143,7 +143,7 @@ class Win32APITools
                 return true;
             }
         }
-        else if(processID == info.processID)
+        else if (processID == info.processID)
         {
             if (!info.handler_Name.ContainsKey(_NativeWindowHandle)) info.handler_Name.Add(_NativeWindowHandle, nombreVentanaPrincipal);
             info.encontrado = true;
@@ -151,9 +151,9 @@ class Win32APITools
         }
         else if (info.encontrado) return false;
 
-        info.contadorBusquedas= info.contadorBusquedas+1;
+        info.contadorBusquedas = info.contadorBusquedas + 1;
 
-        return info.contadorBusquedas<50;
+        return info.contadorBusquedas < 50;
     }
 
     /// <summary>
@@ -180,16 +180,23 @@ class Win32APITools
     /// </summary>
     /// <param name="pid" />Id del proceso
     /// <returns>handler de la ventana</returns>
-    public static System.Collections.Generic.Dictionary<IntPtr,string> GetProcessWindowHandlerByName(string nombreVentana)
+    public static System.Collections.Generic.Dictionary<IntPtr, string> GetProcessWindowHandlerByName(string nombreVentana)
     {
         //Delegado con el proceso auxiliar de búsqueda
         EnumWindowsProc getHandlerVentana = new EnumWindowsProc(_GetProcessWindowHandler);
         //Informacion auxiliar
         AuxInfo informacion = new AuxInfo();
         informacion.regexVentanaPrincipal = nombreVentana;
-        
+
         while (EnumDesktopWindows(IntPtr.Zero, getHandlerVentana, informacion)) ;
 
         return informacion.handler_Name;
     }
+
+    // Importamos SendMessage
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+    // Definición del mensaje fantasma
+    public const uint WM_NULL = 0x0000;
 }

@@ -128,7 +128,8 @@ namespace INLC13_Inditex.core
                                  }
 
                              }
-                )
+                );
+
         /// <summary>
         /// En este fragmento de codigo se realiza la suscripcion a los eventos de cambio de estructur del elemento raiz (actual escritorio)
         /// A cada cambio en el escritorio "eventHandler" del metodo "Automation.AddStructureChangedEventHandler"
@@ -312,6 +313,13 @@ namespace INLC13_Inditex.core
             else
             {
                 bool idle = ventana.app.AppProcess.WaitForInputIdle();
+                Thread.Sleep(100);
+                Win32APITools.SendMessage(ventana.WindowHandler, Win32APITools.WM_NULL, IntPtr.Zero, IntPtr.Zero);
+
+                idle = ventana.app.AppProcess.WaitForInputIdle();
+                // Opcional: Un pequeño retraso de seguridad de 100ms tras la sincronización 
+                // para dar tiempo a que los últimos píxeles se dibujen en pantalla.
+                Thread.Sleep(1000);
             }
 
             return ventana;
