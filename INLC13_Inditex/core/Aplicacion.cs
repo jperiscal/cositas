@@ -8,6 +8,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Automation;
+using System.Threading;
+using INLC13_Inditex.utils;
 
 /**
  * diferencias clave entre AutomationElement.StructureChangedEvent y WindowPattern.WindowOpenedEvent:
@@ -143,43 +145,6 @@ namespace INLC13_Inditex.core
                 TreeScope.Children,
                 cambioEstructuraHandler
             );
-
-            //Automation.AddAutomationFocusChangedEventHandler(new AutomationFocusChangedEventHandler(
-            //    async (sender, e) =>
-            //    {
-            //        AutomationElement? element = sender as AutomationElement;
-            //        if (element is null) return;
-            //        //Console.WriteLine("Foco cambiado: " + element.Current.Name);
-            //        try
-            //        {
-            //            Console.WriteLine($"Foco cambiado: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
-            //        }
-            //        catch (Exception ex)
-            //        {
-            //            throw new Exception(ex.Message);
-            //        }
-            //    })
-            //);
-            //Automation.AddAutomationEventHandler(
-            //    AutomationElement.WindowOpenedEvent,
-            //    AutomationElement.RootElement,
-            //    TreeScope.Descendants,
-            //    new AutomationEventHandler(async (sender, automationEventArgs) =>
-            //    {
-            //        AutomationElement? element = sender as AutomationElement;
-            //        if (element is null) return;
-            //        //Console.WriteLine("Ventana abierta: " + element.Current.Name);
-            //        try
-            //        {
-            //            Console.WriteLine($"Evento ventana: Proceso: {element.Current.ProcessId} - Nombre: \"{(string)element.GetCurrentPropertyValue(AutomationElement.NameProperty)}\"");
-            //        }
-            //        catch (Exception ex)
-            //        {
-            //            throw new Exception(ex.Message);
-            //        }
-            //    })
-            //);
-
         }
 
         protected string VentanaPrincipal_patron;
@@ -299,27 +264,27 @@ namespace INLC13_Inditex.core
             Console.WriteLine($"Ventana \"{regexpVentana}\" disponible");
 
 
-            // Obtenemos el patrón de interacción de la ventana
-            if (ventana.ElementoVentana.TryGetCurrentPattern(WindowPattern.Pattern, out object pattern))
+            // Espera mejorada: usar Win32APITools.WaitForWindowReady para asegurar que la ventana está poblada/ready.
+            bool ready = Win32APITools.WaitForWindowReady((IntPtr)ventana.WindowHandler, ventana.app.AppProcess, 15000, elem =>
             {
-                int reintentos = 0;
-                // Verificamos si el estado es 'ReadyForUserInteraction'
-                while (((WindowPattern)pattern).Current.WindowInteractionState != WindowInteractionState.ReadyForUserInteraction && reintentos < 10)
+                // Preferir WindowPattern
+                if (elem.TryGetCurrentPattern(WindowPattern.Pattern, out object pat))
                 {
-                    Thread.Sleep(500);
-                    reintentos++;
+                    return ((WindowPattern)pat).Current.WindowInteractionState == WindowInteractionState.ReadyForUserInteraction;
                 }
-            }
-            else
-            {
-                bool idle = ventana.app.AppProcess.WaitForInputIdle();
-                Thread.Sleep(100);
-                Win32APITools.SendMessage(ventana.WindowHandler, Win32APITools.WM_NULL, IntPtr.Zero, IntPtr.Zero);
 
-                idle = ventana.app.AppProcess.WaitForInputIdle();
-                // Opcional: Un pequeño retraso de seguridad de 100ms tras la sincronización 
-                // para dar tiempo a que los últimos píxeles se dibujen en pantalla.
-                Thread.Sleep(1000);
+                // Fallback: comprobar que hay descendientes en el árbol UIA
+                try
+                {
+                    var d = elem.FindAll(TreeScope.Descendants, Condition.TrueCondition);
+                    return d != null && d.Count > 0;
+                }
+                catch { return false; }
+            });
+
+            if (!ready)
+            {
+                _logger?.LogWarning($"Timeout esperando a que la ventana \"{ventana.titulo}\" esté completamente lista.");
             }
 
             return ventana;

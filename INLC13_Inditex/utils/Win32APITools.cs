@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
-
+using System.Windows.Automation;
+using System.Diagnostics;
 
 class Win32APITools
 {
@@ -199,4 +201,87 @@ class Win32APITools
 
     // Definición del mensaje fantasma
     public const uint WM_NULL = 0x0000;
+
+    /// <summary>
+    /// Espera hasta que una ventana (por handle) esté lista para interacción.
+    /// Comprueba WindowPattern.ReadyForUserInteraction, disponibilidad de hijos en el árbol UIA,
+    /// estado de respuesta (IsHungAppWindow) y realiza nudges con WM_NULL para sincronizar.
+    /// Devuelve true si la ventana está lista antes del timeout.
+    /// </summary>
+    public static bool WaitForWindowReady(IntPtr hwnd, Process? process, int timeoutMs = 15000, Func<AutomationElement, bool>? readyPredicate = null)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < timeoutMs)
+        {
+            try
+            {
+                if (IsHungAppWindow(hwnd))
+                {
+                    return false;
+                }
+
+                AutomationElement? element = null;
+                try
+                {
+                    element = AutomationElement.FromHandle(hwnd);
+                }
+                catch
+                {
+                    element = null;
+                }
+
+                if (element != null)
+                {
+                    // Si se proporciona un predicado personalizado, usarlo
+                    if (readyPredicate != null)
+                    {
+                        try
+                        {
+                            if (readyPredicate(element)) return true;
+                        }
+                        catch { /* no falle la espera por excepciones del predicado */ }
+                    }
+                    else
+                    {
+                        // Preferir WindowPattern si está disponible
+                        if (element.TryGetCurrentPattern(WindowPattern.Pattern, out object pattern))
+                        {
+                            if (((WindowPattern)pattern).Current.WindowInteractionState == WindowInteractionState.ReadyForUserInteraction)
+                                return true;
+                        }
+
+                        // Fallback: comprobar que el árbol UIA tiene hijos (indica que la ventana se ha poblado)
+                        try
+                        {
+                            var descendants = element.FindAll(TreeScope.Descendants, Condition.TrueCondition);
+                            if (descendants != null && descendants.Count > 0)
+                            {
+                                return true;
+                            }
+                        }
+                        catch { /* Ignore transient UIA errors */ }
+                    }
+                }
+
+                // Intentar sincronizar: esperar a que el proceso esté idle y enviar WM_NULL para "despertarlo"
+                try
+                {
+                    if (process != null && !process.HasExited)
+                    {
+                        // WaitForInputIdle puede bloquear; usar tentativa corta si está disponible
+                        try { process.WaitForInputIdle(100); } catch { try { process.WaitForInputIdle(); } catch { } }
+                        SendMessage(hwnd, WM_NULL, IntPtr.Zero, IntPtr.Zero);
+                    }
+                }
+                catch { /* no bloquear la espera por errores en el proceso */ }
+            }
+            catch { /* ignorar y reintentar */ }
+
+            Thread.Sleep(200);
+        }
+
+        return false;
+    }
 }
